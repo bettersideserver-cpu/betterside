@@ -48,14 +48,14 @@ document.addEventListener('DOMContentLoaded', () => {
     cards.forEach(card => {
       const types = (card.dataset.type || '').split(' ');
       const cats  = (card.dataset.category || '').split(' ');
-      const name  = (card.dataset.name || '').toLowerCase();
+      const name  = (card.dataset.name || '').toLowerCase().replace(/[\s-]+/g, '');
       const loc   = card.querySelector('.pl-card-loc')?.textContent.toLowerCase() || '';
 
       const matchFilter = activeFilter === 'all'
         || types.includes(activeFilter)
         || cats.includes(activeFilter);
       const matchSearch = !searchQuery
-        || name.includes(searchQuery)
+        || name.includes(searchQuery.replace(/[\s-]+/g, ''))
         || loc.includes(searchQuery);
 
       if (matchFilter && matchSearch) {
@@ -90,16 +90,19 @@ document.addEventListener('DOMContentLoaded', () => {
   sortEl.addEventListener('change', () => {
     const grid    = document.getElementById('plGrid');
     const sortVal = sortEl.value;
-    const visibleCards = cards.filter(c => c.style.display !== 'none');
+    const sortedCards = [...cards];
 
-    visibleCards.sort((a, b) => {
+    sortedCards.sort((a, b) => {
       if (sortVal === 'name')       return a.dataset.name.localeCompare(b.dataset.name);
+      if (sortVal.startsWith('price-') && (!a.dataset.price || !b.dataset.price)) {
+        return Number(!a.dataset.price) - Number(!b.dataset.price);
+      }
       if (sortVal === 'price-asc')  return +a.dataset.price - +b.dataset.price;
       if (sortVal === 'price-desc') return +b.dataset.price - +a.dataset.price;
       return 0;
     });
 
-    visibleCards.forEach(c => grid.appendChild(c));
+    sortedCards.forEach(c => grid.insertBefore(c, noRes));
   });
 
   /* ── Reset (called from no-results button) ── */
